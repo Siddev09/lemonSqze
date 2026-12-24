@@ -120,3 +120,63 @@ W['pi-sorter']=function(el){
 document.querySelectorAll('.wd').forEach(function(el){var f=W[el.getAttribute('data-w')];if(f)try{f(el)}catch(e){}});
 })();
 /*W-END*/
+
+/* CTF page */
+(function(){
+const list = document.querySelector("[data-ctf]");
+if (!list) return;
+
+// Add one line per CTF. Only name is required.
+// Optional details: type, difficulty, year, solved, total, link, learned, ongoing
+const CTFS = [
+  { name: "VECTARA", difficulty: "Medium", learned: ["Roleplay prompt injection"] },
+  { name: "INJECTUS IX", difficulty: "Hard", learned: ["Image manipulation", "Model extraction", "Token jailbreak"] },
+  { name: "TOKEN CITY", ongoing: true, difficulty: "Medium" },
+  { name: "CYPHERION", ongoing: true, difficulty: "Insane" },
+];
+
+const el = (tag, text, cls) => {
+  const n = document.createElement(tag);
+  if (text) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+};
+document.getElementById("count").textContent = CTFS.filter(c => !c.ongoing).length;
+const solved = CTFS.reduce((sum, c) => sum + (c.solved || 0), 0);
+document.getElementById("solved").textContent = solved ? solved + " challenges solved" : "";
+
+if (!CTFS.length) list.append(el("h2", "No CTFs listed yet"), el("p", "Completed CTFs will appear here."));
+
+// One section for each type, such as Competition or Practice.
+for (const type of new Set(CTFS.map(c => c.type || "CTFs"))) {
+  const items = CTFS.filter(c => (c.type || "CTFs") === type).sort((a, b) => (b.year || 0) - (a.year || 0));
+  const head = el("div", "", "grp");
+  head.append(el("h3", type), el("span", items.filter(c => !c.ongoing).length + " completed, " + items.filter(c => c.ongoing).length + " ongoing"));
+  const ul = el("ul", "", "ledger");
+  for (const c of items) {
+    const li = el("li");
+    const title = el("strong", c.name);
+    title.append(el("span", c.ongoing ? "Ongoing" : "Completed", c.ongoing ? "st on" : "st"));
+    if (c.difficulty) {
+      const tag = el("span", c.difficulty, "st");
+      const color = { Medium: "var(--med)", Hard: "var(--high)", Insane: "var(--crit)" }[c.difficulty];
+      if (color) tag.style.color = tag.style.borderColor = color;
+      title.append(tag);
+    }
+    const info = [c.year, c.solved != null && (c.total ? c.solved + " of " + c.total : c.solved) + " solved"];
+    li.append(title, el("span", info.filter(Boolean).join(", "), "d"));
+    if (c.learned) {
+      const tags = el("span", "What I learned:", "d");
+      for (const skill of c.learned) tags.append(" ", el("span", skill, "tag"));
+      li.append(tags);
+    }
+    if (c.link) {
+      const a = el("a", "Read writeup", "rep");
+      a.href = c.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      li.append(a);
+    }
+    ul.append(li);
+  }
+  list.append(head, ul);
+}
+})();
